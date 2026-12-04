@@ -13,7 +13,32 @@ function calc() {
 $('calc').addEventListener('input', calc); calc();
 
 // До / після
-$('ba').querySelector('input').addEventListener('input', e => $('ba').style.setProperty('--x', e.target.value + '%'));
+const ba = $('ba'), baIn = ba.querySelector('input');
+const setX = v => { baIn.value = v = Math.max(0, Math.min(100, v)); ba.style.setProperty('--x', v + '%'); };
+const fromPointer = e => { const r = ba.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
+let drag = false;
+ba.addEventListener('pointerdown', e => { if (e.button) return; drag = true; ba.setPointerCapture(e.pointerId); fromPointer(e); });
+ba.addEventListener('pointermove', e => { if (drag) fromPointer(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => ba.addEventListener(t, () => { drag = false; }));
+baIn.addEventListener('input', () => setX(+baIn.value));
+
+// Переходи по сторінці
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const hash = a.getAttribute('href'), to = document.querySelector(hash);
+  if (!to) return;
+  e.preventDefault();
+  if (location.hash !== hash) history.pushState(null, '', hash);
+  to.scrollIntoView({ block: 'start' });
+});
+const links = [...document.querySelectorAll('.bar-nav a')];
+const secs = links.map(a => document.querySelector(a.getAttribute('href')));
+function mark() {
+  let i = 0; secs.forEach((s, k) => { if (s.getBoundingClientRect().top < innerHeight * .4) i = k; });
+  links.forEach((a, k) => a.classList.toggle('cur', k === i && k > 0));
+}
+addEventListener('scroll', mark, { passive: true }); mark();
 
 // Відео
 const SC = [
